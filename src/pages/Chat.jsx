@@ -17,7 +17,6 @@ function Chat() {
   const [uploading, setUploading] = useState(false)
   const [recording, setRecording] = useState(false)
   const [mediaRecorder, setMediaRecorder] = useState(null)
-  const [showVideo, setShowVideo] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
   // NEW: bulk selection
   const [selectionMode, setSelectionMode] = useState(false)
@@ -25,7 +24,6 @@ function Chat() {
   const [bulkDeleting, setBulkDeleting] = useState(false)
   const bottomRef = useRef(null)
   const fileInputRef = useRef(null)
-  const jitsiContainerRef = useRef(null)
 
   const markAsRead = async (userId) => {
     if (!userId || !matchId) return
@@ -147,73 +145,27 @@ function Chat() {
     setSelectionMode(false)
   }
 
-  // Video call
-  const startVideoCall = () => setShowVideo(true)
-  const endVideoCall = () => {
-    setShowVideo(false)
-    if (window.jitsiApi) {
-      window.jitsiApi.dispose()
-      window.jitsiApi = null
-    }
+  // ========== IMPROVED VIDEO CALL (more reliable free method) ==========
+  const startVideoCall = async () => {
+    if (!me || !other || blocked) return
+
+    // Unique private room based on matchId
+    const roomName = `BabbelLove-${matchId}`.replace(/[^a-zA-Z0-9-_]/g, '')
+    const roomUrl = `https://meet.jit.si/${roomName}`
+
+    // Open the reliable free Jitsi room in a new tab
+    window.open(roomUrl, '_blank', 'noopener,noreferrer')
+
+    // Also send an invite message into the chat so the other person can join easily
+    const inviteText = `📹 Video call started! Join me here: ${roomUrl}`
+    await supabase.from('messages').insert({
+      match_id: matchId,
+      sender_id: me.id,
+      content: inviteText,
+      message_type: 'text',
+      is_read: false
+    })
   }
-
-  useEffect(() => {
-    if (!showVideo || !jitsiContainerRef.current || !other || !me) return
-
-    const loadJitsi = () => {
-      const domain = 'meet.jit.si'
-      const roomName = `BabbelPrivate-${matchId}`.replace(/[^a-zA-Z0-9-_]/g, '')
-      const options = {
-        roomName,
-        parentNode: jitsiContainerRef.current,
-        width: '100%',
-        height: '100%',
-        configOverwrite: {
-          startWithAudioMuted: false,
-          startWithVideoMuted: false,
-          prejoinPageEnabled: false,
-          disableModeratorIndicator: true,
-          enableWelcomePage: false,
-          enableClosePage: false,
-          disableDeepLinking: true,
-        },
-        interfaceConfigOverwrite: {
-          TOOLBAR_BUTTONS: [
-            'microphone', 'camera', 'desktop', 'fullscreen',
-            'hangup', 'settings', 'raisehand', 'videoquality', 'filmstrip'
-          ],
-          SHOW_JITSI_WATERMARK: false,
-          SHOW_WATERMARK_FOR_GUESTS: false,
-          SHOW_BRAND_WATERMARK: false,
-          DEFAULT_BACKGROUND: '#1F2A44',
-          DISABLE_JOIN_LEAVE_NOTIFICATIONS: true,
-        },
-        userInfo: {
-          displayName: other?.display_name ? `Chat with ${other.display_name}` : 'Babbel User',
-        },
-      }
-
-      window.jitsiApi = new window.JitsiMeetExternalAPI(domain, options)
-      window.jitsiApi.addEventListener('readyToClose', endVideoCall)
-    }
-
-    if (window.JitsiMeetExternalAPI) {
-      loadJitsi()
-    } else {
-      const script = document.createElement('script')
-      script.src = 'https://meet.jit.si/external_api.js'
-      script.async = true
-      script.onload = loadJitsi
-      document.body.appendChild(script)
-    }
-
-    return () => {
-      if (window.jitsiApi) {
-        window.jitsiApi.dispose()
-        window.jitsiApi = null
-      }
-    }
-  }, [showVideo, matchId, other, me])
 
   useEffect(() => {
     const init = async () => {
@@ -430,195 +382,103 @@ function Chat() {
     }
   }
 
-  const unblockHere = async () => {
-    if (!me || !other) return
-    const { error } = await supabase
-      .from('blocks')
-      .delete()
-      .eq('blocker_id', me.id)
-      .eq('blocked_id', other.id)
-    if (error) {
-      alert('Error unblocking: ' + error.message)
-      return
-    }
-    setBlocked(false)
-    setIAmBlocker(false)
-    setBlockMessage('')
-    alert('Unblocked. You can now message again.')
-  }
-
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-navy text-white">
-        <p>Loading chat...</p>
+      <div className="min-h-screen bg-navy text-white flex items-center justify-center">
+        Loading chat...
       </div>
     )
   }
 
-  const otherName = other?.display_name || 'Someone'
+  if (!other) {
+    return (
+      <div className="min-h-screen bg-navy text-white flex flex-col items-center justify-center gap-4">
+        <p>Chat not found.</p>
+        <Link to="/matches" className="text-coral">Back to Matches</Link>
+      </div>
+    )
+  }
+
   const grouped = groupMessagesByDate(messages)
 
   return (
     <div className="min-h-screen bg-navy text-white flex flex-col">
-      <header className="py-3 px-4 flex items-center justify-between border-b border-gray-700 sticky top-0 bg-navy z-10">
-        <div className="flex items-center gap-3">
-          <Link to="/matches" className="text-coral text-sm font-medium">← Matches</Link>
-          <Link to="/" className="text-sm text-gray-300 hover:text-coral">Home</Link>
+      {/* Header */}
+      <header className="sticky top-0 z-40 bg-navy-light border-b border-navy-light px-4 py-3 flex items-center gap-3">
+        <Link to="/matches" className="text-2xl">←</Link>
+        {other.photoUrl ? (
+          <img src={other.photoUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+        ) : (
+          <div className="w-10 h-10 rounded-full bg-coral flex items-center justify-center text-lg font-bold">
+            {other.display_name?.[0] || '?'}
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="font-semibold truncate">{other.display_name}</div>
+          <div className="text-xs text-gray-400 truncate">{other.city || 'Somewhere'}</div>
         </div>
 
-        <Link
-          to={other?.id ? `/profile/${other.id}` : '#'}
-          className="flex items-center gap-2 hover:opacity-90"
-        >
-          {other?.photoUrl ? (
-            <img src={other.photoUrl} alt={otherName} className="w-9 h-9 rounded-full object-cover border-2 border-coral" />
-          ) : (
-            <div className="w-9 h-9 rounded-full bg-navy-light flex items-center justify-center text-sm border border-gray-600">
-              {otherName.charAt(0).toUpperCase()}
-            </div>
-          )}
-          <div className="text-left">
-            <span className="font-medium text-base block">{otherName}</span>
-            {other?.gender && <span className="text-xs text-gray-400 capitalize">{other.gender}</span>}
-          </div>
-        </Link>
-
-        <div className="flex items-center gap-2">
-          {/* NEW: selection / clear controls */}
-          {!selectionMode ? (
-            <>
-              <button
-                onClick={() => setSelectionMode(true)}
-                className="text-xs border border-gray-600 px-2 py-1 rounded-full hover:border-coral"
-                title="Select messages to delete"
-              >
-                Select
-              </button>
-              <button
-                onClick={clearEntireChat}
-                disabled={messages.length === 0 || bulkDeleting}
-                className="text-xs border border-red-700 text-red-400 px-2 py-1 rounded-full hover:bg-red-900/40 disabled:opacity-40"
-                title="Clear entire conversation"
-              >
-                Clear chat
-              </button>
-            </>
-          ) : (
-            <>
-              <button onClick={selectAllVisible} className="text-xs border border-gray-600 px-2 py-1 rounded-full">
-                All
-              </button>
-              <button
-                onClick={bulkDeleteSelected}
-                disabled={selectedIds.size === 0 || bulkDeleting}
-                className="text-xs bg-red-700 px-2 py-1 rounded-full disabled:opacity-40"
-              >
-                Delete ({selectedIds.size})
-              </button>
-              <button onClick={clearSelection} className="text-xs border border-gray-600 px-2 py-1 rounded-full">
-                Cancel
-              </button>
-            </>
-          )}
-
+        {/* Video call button */}
+        {!blocked && (
           <button
             onClick={startVideoCall}
-            disabled={blocked}
-            className="bg-coral hover:bg-coral/90 disabled:opacity-40 text-white text-sm font-medium px-3 py-1.5 rounded-full flex items-center gap-1"
-            title="Start private video call"
+            className="bg-coral hover:bg-coral-dark text-white px-3 py-1.5 rounded-full text-sm font-medium"
+            title="Start free video call"
           >
             📹 Video
           </button>
-        </div>
+        )}
       </header>
 
-      {blocked && (
-        <div className="bg-red-900/40 border-b border-red-700 text-center py-3 px-4 text-sm">
-          {blockMessage}
-          {iAmBlocker && (
-            <button onClick={unblockHere} className="ml-3 underline text-coral">
-              Unblock now
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.length === 0 && !blocked && (
-          <p className="text-center text-gray-500 mt-10">
-            Say hello to {otherName}!<br />
-            <span className="text-xs">Messages older than 30 days are hidden automatically.</span>
-          </p>
+      {/* Messages area */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
+        {blocked && (
+          <div className="bg-red-900/40 border border-red-700 text-red-200 rounded-xl p-4 text-center text-sm">
+            {blockMessage}
+          </div>
         )}
 
-        {grouped.map((group) => (
-          <div key={group.label}>
-            <div className="flex justify-center my-4">
-              <span className="bg-navy-light text-gray-400 text-xs px-3 py-1 rounded-full">
-                {group.label}
-              </span>
-            </div>
+        {grouped.map((group, gi) => (
+          <div key={gi}>
+            <div className="text-center text-xs text-gray-500 my-4">{group.label}</div>
             {group.messages.map((m) => {
               const isMe = m.sender_id === me?.id
-              const mediaUrl = m.media_path
-                ? supabase.storage.from('chat-media').getPublicUrl(m.media_path).data.publicUrl
-                : null
-              const isSelected = selectedIds.has(m.id)
-
               return (
                 <div
                   key={m.id}
-                  className={`max-w-[80%] p-3 rounded-2xl mb-2 relative group ${
-                    isMe ? 'ml-auto bg-coral' : 'bg-navy-light'
-                  } ${isSelected ? 'ring-2 ring-yellow-400' : ''}`}
+                  className={`flex ${isMe ? 'justify-end' : 'justify-start'} mb-2 group`}
                 >
-                  {/* NEW: selection checkbox */}
-                  {selectionMode && (
-                    <button
-                      onClick={() => toggleSelect(m.id)}
-                      className="absolute -left-8 top-3 w-5 h-5 rounded border-2 border-white flex items-center justify-center text-xs bg-navy"
-                    >
-                      {isSelected ? '✓' : ''}
-                    </button>
-                  )}
-
-                  <p className="text-xs opacity-70 mb-1">{isMe ? 'You' : otherName}</p>
-
-                  {m.message_type === 'image' && mediaUrl && (
-                    <img src={mediaUrl} alt="Shared photo" className="rounded-lg max-w-full max-h-64 object-contain mb-1" />
-                  )}
-
-                  {m.message_type === 'audio' && mediaUrl && (
-                    <audio controls src={mediaUrl} className="w-full max-w-xs" />
-                  )}
-
-                  {m.message_type === 'file' && mediaUrl && (
-                    <a
-                      href={mediaUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline text-sm break-all"
-                    >
-                      📎 {m.file_name || 'Download file'}
-                    </a>
-                  )}
-
-                  {(m.message_type === 'text' || !m.message_type) && <p>{m.content}</p>}
-
-                  <div className="flex items-center justify-between mt-1">
-                    <p className="text-xs opacity-60">
-                      {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                    {!selectionMode && (
-                      <button
-                        onClick={() => deleteMessage(m.id)}
-                        disabled={deletingId === m.id}
-                        className="text-xs opacity-0 group-hover:opacity-100 transition-opacity ml-2 underline"
-                        title="Delete this message"
-                      >
-                        {deletingId === m.id ? '…' : 'Delete'}
-                      </button>
+                  <div
+                    className={`max-w-[80%] rounded-2xl px-4 py-2 relative ${
+                      isMe ? 'bg-coral text-white' : 'bg-navy-light text-gray-100'
+                    }`}
+                  >
+                    {selectionMode && (
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(m.id)}
+                        onChange={() => toggleSelect(m.id)}
+                        className="absolute -left-6 top-2"
+                      />
                     )}
+                    {m.message_type === 'image' && m.media_path ? (
+                      <img
+                        src={supabase.storage.from('chat-media').getPublicUrl(m.media_path).data.publicUrl}
+                        alt="Photo"
+                        className="rounded-lg max-w-full max-h-64 object-cover"
+                      />
+                    ) : m.message_type === 'audio' && m.media_path ? (
+                      <audio
+                        controls
+                        src={supabase.storage.from('chat-media').getPublicUrl(m.media_path).data.publicUrl}
+                        className="max-w-full"
+                      />
+                    ) : (
+                      <p className="whitespace-pre-wrap break-words">{m.content}</p>
+                    )}
+                    <div className="text-[10px] opacity-70 mt-1 text-right">
+                      {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </div>
                   </div>
                 </div>
               )
@@ -628,83 +488,81 @@ function Chat() {
         <div ref={bottomRef} />
       </div>
 
-      {/* Input area – FULL ORIGINAL FEATURES RESTORED */}
-      <div className="p-3 border-t border-gray-700">
-        {uploading && <p className="text-center text-xs text-coral mb-2">Uploading...</p>}
-        {recording && (
-          <p className="text-center text-xs text-red-400 mb-2 animate-pulse">Recording... tap stop when finished</p>
-        )}
-        {bulkDeleting && <p className="text-center text-xs text-yellow-400 mb-2">Deleting…</p>}
-
-        <form onSubmit={sendText} className="flex gap-2 items-center">
+      {/* Selection toolbar */}
+      {selectionMode && (
+        <div className="bg-navy-light border-t border-navy-light px-4 py-2 flex gap-2 text-sm">
+          <button onClick={selectAllVisible} className="text-coral">Select all</button>
+          <button onClick={clearSelection} className="text-gray-400">Cancel</button>
           <button
-            type="button"
-            disabled={blocked || uploading}
-            onClick={() => fileInputRef.current?.click()}
-            className="p-2 rounded-full border border-gray-600 disabled:opacity-40"
-            title="Send photo or document"
+            onClick={bulkDeleteSelected}
+            disabled={selectedIds.size === 0 || bulkDeleting}
+            className="ml-auto text-red-400"
           >
-            📎
+            Delete selected ({selectedIds.size})
           </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,audio/*,.pdf,.doc,.docx,.txt"
-            className="hidden"
-            onChange={handleFileSelect}
-          />
+        </div>
+      )}
 
-          {!recording ? (
+      {/* Input area */}
+      {!blocked && (
+        <div className="border-t border-navy-light p-3 bg-navy">
+          <form onSubmit={sendText} className="flex items-center gap-2">
             <button
               type="button"
-              disabled={blocked || uploading}
-              onClick={startRecording}
-              className="p-2 rounded-full border border-gray-600 disabled:opacity-40"
-              title="Record voice note"
+              onClick={() => setSelectionMode(!selectionMode)}
+              className="text-gray-400 text-sm px-2"
             >
-              🎤
+              {selectionMode ? '✕' : '☑'}
             </button>
-          ) : (
+
             <button
               type="button"
-              onClick={stopRecording}
-              className="p-2 rounded-full bg-red-600 text-white"
-              title="Stop recording"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-xl"
+              disabled={uploading}
             >
-              ⏹
+              📎
             </button>
-          )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,audio/*"
+              className="hidden"
+              onChange={handleFileSelect}
+            />
 
-          <input
-            value={newMsg}
-            onChange={e => setNewMsg(e.target.value)}
-            placeholder={blocked ? 'Messaging disabled' : `Message ${otherName}...`}
-            disabled={blocked || uploading || selectionMode}
-            className="flex-1 px-4 py-3 rounded-full bg-navy-light border border-gray-600 focus:outline-none focus:border-coral disabled:opacity-50"
-          />
-          <button
-            type="submit"
-            disabled={blocked || uploading || selectionMode}
-            className="bg-coral px-5 py-3 rounded-full font-medium disabled:opacity-50"
-          >
-            Send
-          </button>
-        </form>
-      </div>
-
-      {/* Video Call Full Screen */}
-      {showVideo && (
-        <div className="fixed inset-0 z-50 bg-black flex flex-col">
-          <div className="flex items-center justify-between p-3 bg-navy border-b border-gray-700">
-            <span className="font-medium">Private video with {otherName}</span>
             <button
-              onClick={endVideoCall}
-              className="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded-full text-sm font-medium"
+              type="button"
+              onClick={recording ? stopRecording : startRecording}
+              className={`text-xl ${recording ? 'text-red-400 animate-pulse' : ''}`}
             >
-              End Call
+              {recording ? '⏹' : '🎤'}
             </button>
+
+            <input
+              type="text"
+              value={newMsg}
+              onChange={(e) => setNewMsg(e.target.value)}
+              placeholder="Type a message..."
+              className="flex-1 bg-navy-light rounded-full px-4 py-2 text-sm outline-none"
+              disabled={uploading}
+            />
+
+            <button
+              type="submit"
+              disabled={!newMsg.trim() || uploading}
+              className="bg-coral hover:bg-coral-dark disabled:opacity-50 text-white rounded-full w-10 h-10 flex items-center justify-center"
+            >
+              ➤
+            </button>
+          </form>
+
+          <div className="flex justify-between mt-2 text-xs text-gray-500 px-1">
+            <button onClick={clearEntireChat} className="hover:text-red-400">
+              Clear entire chat
+            </button>
+            {uploading && <span>Uploading...</span>}
           </div>
-          <div ref={jitsiContainerRef} className="flex-1 w-full h-full" />
         </div>
       )}
     </div>
