@@ -4,8 +4,8 @@ export function formatLastSeen(lastSeen) {
   const diffMs = Date.now() - new Date(lastSeen).getTime()
   const minutes = Math.floor(diffMs / 60000)
 
-  // Only “Online now” if seen in the last 2 minutes
-  if (minutes < 2) return 'Online now'
+  // Consider online if seen in the last 3 minutes
+  if (minutes < 3) return 'Online now'
   if (minutes < 60) return `Last seen ${minutes} min ago`
 
   const hours = Math.floor(minutes / 60)
@@ -13,12 +13,33 @@ export function formatLastSeen(lastSeen) {
 
   const days = Math.floor(hours / 24)
   if (days === 1) return 'Last seen yesterday'
-  return `Last seen ${days} days ago`
+  if (days < 7) return `Last seen ${days} days ago`
+  return 'Last seen a while ago'
+}
+
+/**
+ * Returns both the text and a simple status type for styling
+ */
+export function getStatusInfo(lastSeen) {
+  if (!lastSeen) {
+    return { text: 'Offline', isOnline: false }
+  }
+
+  const diffMs = Date.now() - new Date(lastSeen).getTime()
+  const minutes = Math.floor(diffMs / 60000)
+
+  if (minutes < 3) {
+    return { text: 'Online now', isOnline: true }
+  }
+
+  return {
+    text: formatLastSeen(lastSeen),
+    isOnline: false
+  }
 }
 
 /**
  * For seed/fake profiles we force their status to follow the admin’s last_seen.
- * Call this helper instead of formatLastSeen when you have is_seed and adminLastSeen.
  */
 export function formatStatusForProfile(profile, adminLastSeen) {
   if (profile?.is_seed && adminLastSeen) {
