@@ -26,8 +26,8 @@ const slides = [
     caption: 'Genuine people looking for real conversations'
   },
   {
-    // Another Black African representation
-    url: 'https://images.unsplash.com/photo-1516589178581-6e17779a4003?auto=format&fit=crop&w=1400&q=80',
+    // FIXED last slide – reliable Black African couple image
+    url: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=1400&q=80',
     caption: 'Love has no age, colour or border'
   }
 ]
@@ -346,7 +346,7 @@ function Home() {
         </div>
       </footer>
 
-      {/* ========== NEW: FLOATING SHARE BUTTON (same style as HandyMan Cameroon) ========== */}
+      {/* ========== FLOATING SHARE BUTTON (same style as HandyMan Cameroon) ========== */}
       <button
         onClick={openShareModal}
         className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-2xl shadow-lg flex items-center justify-center transition-transform hover:scale-110"
