@@ -1,4 +1,7 @@
-export function formatLastSeen(lastSeen) {
+export function formatLastSeen(lastSeen, isSeed = false) {
+  // Seed profiles are ALWAYS online
+  if (isSeed) return 'Online now'
+
   if (!lastSeen) return 'Offline'
 
   const diffMs = Date.now() - new Date(lastSeen).getTime()
@@ -18,9 +21,14 @@ export function formatLastSeen(lastSeen) {
 }
 
 /**
- * Returns both the text and a simple status type for styling
+ * Returns both the text and whether the user is online
+ * Seeds are always treated as online
  */
-export function getStatusInfo(lastSeen) {
+export function getStatusInfo(lastSeen, isSeed = false) {
+  if (isSeed) {
+    return { text: 'Online now', isOnline: true }
+  }
+
   if (!lastSeen) {
     return { text: 'Offline', isOnline: false }
   }
@@ -33,17 +41,17 @@ export function getStatusInfo(lastSeen) {
   }
 
   return {
-    text: formatLastSeen(lastSeen),
+    text: formatLastSeen(lastSeen, false),
     isOnline: false
   }
 }
 
 /**
- * For seed/fake profiles we force their status to follow the admin’s last_seen.
+ * Helper for seed profiles
  */
 export function formatStatusForProfile(profile, adminLastSeen) {
-  if (profile?.is_seed && adminLastSeen) {
-    return formatLastSeen(adminLastSeen)
+  if (profile?.is_seed) {
+    return 'Online now'
   }
   return formatLastSeen(profile?.last_seen)
 }
