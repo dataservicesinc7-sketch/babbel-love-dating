@@ -170,11 +170,11 @@ function Chat() {
         setToken(data.token)
         setShowVideo(true)
 
-        // Send invite message into the chat
+        // Send clear invite message
         await supabase.from('messages').insert({
           match_id: matchId,
           sender_id: me.id,
-          content: `📹 Video call started! Join me now.`,
+          content: `📹 VIDEO CALL STARTED\n\nClick the "Join Video Call" button below or the Video button at the top to join.`,
           message_type: 'text',
           is_read: false
         })
@@ -539,6 +539,7 @@ function Chat() {
                 ? supabase.storage.from('chat-media').getPublicUrl(m.media_path).data.publicUrl
                 : null
               const isSelected = selectedIds.has(m.id)
+              const isVideoInvite = m.content && m.content.includes('VIDEO CALL STARTED')
 
               return (
                 <div
@@ -577,7 +578,23 @@ function Chat() {
                     </a>
                   )}
 
-                  {(m.message_type === 'text' || !m.message_type) && <p>{m.content}</p>}
+                  {(m.message_type === 'text' || !m.message_type) && (
+                    isVideoInvite ? (
+                      <div className="bg-black/30 border border-white/30 rounded-xl p-3 text-center">
+                        <p className="font-semibold text-sm mb-1">📹 Video Call Started</p>
+                        <p className="text-xs mb-3 opacity-90">Click below to join the call</p>
+                        <button
+                          onClick={startVideoCall}
+                          disabled={blocked || connecting || showVideo}
+                          className="bg-white text-navy font-medium px-4 py-2 rounded-full text-sm hover:bg-gray-100 disabled:opacity-50"
+                        >
+                          {connecting ? 'Connecting…' : 'Join Video Call'}
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="whitespace-pre-wrap">{m.content}</p>
+                    )
+                  )}
 
                   <div className="flex items-center justify-between mt-1">
                     <p className="text-xs opacity-60">
