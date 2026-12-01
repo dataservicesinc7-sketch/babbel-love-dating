@@ -23,13 +23,13 @@ function Matches() {
         return
       }
 
-      // Update my own last_seen immediately
+      // Update my own last_seen
       await supabase.from('profiles').upsert({
         id: user.id,
         last_seen: new Date().toISOString()
       }, { onConflict: 'id' })
 
-      // Keep last_seen fresh while user is on this page
+      // Keep last_seen fresh
       heartbeatInterval = setInterval(async () => {
         await supabase.from('profiles').upsert({
           id: user.id,
@@ -37,7 +37,7 @@ function Matches() {
         }, { onConflict: 'id' })
       }, 40000)
 
-      // Bidirectional blocks
+      // Blocks
       const { data: blockedByMe } = await supabase
         .from('blocks')
         .select('blocked_id')
@@ -88,7 +88,7 @@ function Matches() {
           .eq('sender_id', otherId)
           .eq('is_read', false)
 
-        const status = getStatusInfo(p?.last_seen, p?.is_seed)
+        const status = getStatusInfo(p?.last_seen, p?.is_seed === true)
 
         enriched.push({
           ...m,
