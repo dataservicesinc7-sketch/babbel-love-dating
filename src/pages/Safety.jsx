@@ -7,7 +7,11 @@ function Safety() {
         <Link to="/" className="text-2xl font-bold">
           <span className="text-coral">Babbel</span> Love Dating
         </Link>
-        <Link to="/dashboard" className="text-sm hover:text-coral">Dashboard</Link>
+        <div className="flex gap-4 text-sm">
+          <Link to="/" className="hover:text-coral font-medium">Home</Link>
+          <Link to="/faq" className="hover:text-coral">FAQ</Link>
+          <Link to="/dashboard" className="hover:text-coral">Dashboard</Link>
+        </div>
       </header>
 
       <main className="max-w-2xl mx-auto px-4 py-8">
@@ -55,8 +59,8 @@ function Safety() {
         </section>
 
         <div className="text-center mt-8">
-          <Link to="/dashboard" className="text-coral underline">
-            Back to Dashboard
+          <Link to="/" className="text-coral underline font-medium">
+            ← Back to Home
           </Link>
         </div>
       </main>
