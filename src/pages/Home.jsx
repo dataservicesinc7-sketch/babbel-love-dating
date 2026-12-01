@@ -8,11 +8,13 @@ const slides = [
     caption: 'Real connections for every age and culture'
   },
   {
-    url: 'https://images.unsplash.com/photo-1516589178581-6e17779a4003?auto=format&fit=crop&w=1400&q=80',
+    // Fixed + Black African couple – reliable load
+    url: 'https://images.unsplash.com/photo-1522529599102-193c0d76b5b6?auto=format&fit=crop&w=1400&q=80',
     caption: 'Happy people finding love across the world'
   },
   {
-    url: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=1400&q=80',
+    // Black African woman smiling
+    url: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=1400&q=80',
     caption: 'Beautiful smiles from every background'
   },
   {
@@ -20,11 +22,13 @@ const slides = [
     caption: 'Women and men who value honesty'
   },
   {
+    // Black African man
     url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1400&q=80',
     caption: 'Genuine people looking for real conversations'
   },
   {
-    url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1400&q=80',
+    // Black African couple / friends
+    url: 'https://images.unsplash.com/photo-1516589178581-6e17779a4003?auto=format&fit=crop&w=1400&q=80',
     caption: 'Love has no age, colour or border'
   }
 ]
@@ -33,6 +37,7 @@ function Home() {
   const [current, setCurrent] = useState(0)
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(true)
+  const [showShareModal, setShowShareModal] = useState(false)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -59,51 +64,22 @@ function Home() {
   const prevSlide = () => setCurrent((prev) => (prev - 1 + slides.length) % slides.length)
 
   const shareUrl = 'https://babbel-love-dating.pages.dev'
-  const shareText = 'Join me on Babbel Love Dating – a safe dating community for every age, culture and love story!'
+  const shareText = 'Join me on Babbel Love Dating – a safe dating community for every age, culture and love story! ' + shareUrl
 
-  const handleNativeShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: 'Babbel Love Dating',
-        text: shareText,
-        url: shareUrl
-      }).catch(() => {})
-    } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(shareText + ' ' + shareUrl)}`, '_blank')
-    }
-  }
-
-  const handleWhatsApp = () => {
-    window.open(`https://wa.me/?text=${encodeURIComponent(shareText + ' ' + shareUrl)}`, '_blank')
-  }
-
-  const handleFacebook = () => {
-    window.open(
-      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
-      '_blank',
-      'width=600,height=400'
-    )
-  }
-
-  const handleTwitter = () => {
-    window.open(
-      `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`,
-      '_blank',
-      'width=600,height=400'
-    )
-  }
+  const openShareModal = () => setShowShareModal(true)
+  const closeShareModal = () => setShowShareModal(false)
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      alert('Link copied to clipboard!')
+    navigator.clipboard.writeText(shareText).then(() => {
+      alert('Message copied to clipboard!')
     }).catch(() => {
       const input = document.createElement('input')
-      input.value = shareUrl
+      input.value = shareText
       document.body.appendChild(input)
       input.select()
       document.execCommand('copy')
       document.body.removeChild(input)
-      alert('Link copied!')
+      alert('Message copied!')
     })
   }
 
@@ -249,7 +225,7 @@ function Home() {
         </div>
       </section>
 
-      {/* FINAL CTA + SHARE BUTTONS */}
+      {/* FINAL CTA */}
       <section className="py-20 px-4 text-center">
         <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to meet someone real?</h2>
         <p className="text-gray-300 text-lg mb-8 max-w-xl mx-auto">Join people who want genuine connection. It only takes a few minutes.</p>
@@ -262,43 +238,6 @@ function Home() {
             Create your free account
           </Link>
         )}
-
-        {/* SHARE SECTION */}
-        <div className="mt-10 flex flex-col items-center gap-4">
-          <p className="text-sm text-gray-400">Help grow the community – share Babbel Love Dating</p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <button
-              onClick={handleNativeShare}
-              className="bg-coral hover:bg-coral-dark text-white font-medium py-2.5 px-6 rounded-full text-sm transition"
-            >
-              Share
-            </button>
-            <button
-              onClick={handleWhatsApp}
-              className="bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-6 rounded-full text-sm transition"
-            >
-              WhatsApp
-            </button>
-            <button
-              onClick={handleFacebook}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-6 rounded-full text-sm transition"
-            >
-              Facebook
-            </button>
-            <button
-              onClick={handleTwitter}
-              className="bg-sky-500 hover:bg-sky-600 text-white font-medium py-2.5 px-6 rounded-full text-sm transition"
-            >
-              X / Twitter
-            </button>
-            <button
-              onClick={handleCopyLink}
-              className="border border-gray-500 hover:border-coral text-gray-300 hover:text-coral font-medium py-2.5 px-6 rounded-full text-sm transition"
-            >
-              Copy link
-            </button>
-          </div>
-        </div>
 
         <p className="mt-8 text-sm text-gray-400">
           Love knows no borders • Built for the world • 18+ only
@@ -323,6 +262,84 @@ function Home() {
           </div>
         </div>
       </footer>
+
+      {/* ========== FLOATING SHARE BUTTON (same style as HandyMan Cameroon) ========== */}
+      <button
+        onClick={openShareModal}
+        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-2xl shadow-lg flex items-center justify-center transition-transform hover:scale-110"
+        title="Share Babbel Love Dating"
+        aria-label="Share"
+      >
+        🔗
+      </button>
+
+      {/* SHARE MODAL with QR code */}
+      {showShareModal && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4"
+          onClick={closeShareModal}
+        >
+          <div
+            className="bg-navy-light rounded-2xl p-6 max-w-sm w-full shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-semibold">🔗 Share Babbel Love</h3>
+              <button onClick={closeShareModal} className="text-gray-400 hover:text-white text-xl">✕</button>
+            </div>
+
+            <p className="text-sm text-gray-300 mb-4 break-words">
+              {shareText}
+            </p>
+
+            <button
+              onClick={handleCopyLink}
+              className="w-full mb-4 bg-coral hover:bg-coral-dark text-white font-medium py-2.5 rounded-lg text-sm transition"
+            >
+              📋 Copy Message
+            </button>
+
+            {/* QR Code */}
+            <div className="text-center mb-5">
+              <p className="text-xs text-gray-400 mb-2">Scan this QR code to open the site</p>
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(shareUrl)}`}
+                alt="QR Code for Babbel Love Dating"
+                width="180"
+                height="180"
+                className="mx-auto border border-gray-600 rounded-lg p-2 bg-white"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-2">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-green-600 hover:bg-green-700 text-white text-center py-2.5 rounded-lg text-sm font-medium"
+              >
+                📱 WhatsApp
+              </a>
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-blue-600 hover:bg-blue-700 text-white text-center py-2.5 rounded-lg text-sm font-medium"
+              >
+                📘 Facebook
+              </a>
+              <a
+                href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent('Join me on Babbel Love Dating!')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-sky-500 hover:bg-sky-600 text-white text-center py-2.5 rounded-lg text-sm font-medium"
+              >
+                🐦 X / Twitter
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
