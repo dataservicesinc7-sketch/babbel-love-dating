@@ -2,7 +2,11 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { compressImage } from '../lib/image'
-import { getStatusInfo } from '../lib/status'
+import { LiveKitRoom, VideoConference, RoomAudioRenderer } from '@livekit/components-react'
+import '@livekit/components-styles'
+
+const LIVEKIT_URL = 'wss://babbel-love-1nhw5zwp.livekit.cloud'
+const TOKEN_ENDPOINT = 'https://babbel-livekit-token.dataservicesinc7.workers.dev/'
 
 function Chat() {
   const { matchId } = useParams()
@@ -19,16 +23,14 @@ function Chat() {
   const [recording, setRecording] = useState(false)
   const [mediaRecorder, setMediaRecorder] = useState(null)
   const [showVideo, setShowVideo] = useState(false)
+  const [token, setToken] = useState(null)
+  const [connecting, setConnecting] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState(new Set())
   const [bulkDeleting, setBulkDeleting] = useState(false)
-  // Status of the other person
-  const [otherStatus, setOtherStatus] = useState({ text: '…', isOnline: false })
-
   const bottomRef = useRef(null)
   const fileInputRef = useRef(null)
-  const jitsiContainerRef = useRef(null)
 
   const markAsRead = async (userId) => {
     if (!userId || !matchId) return
@@ -147,96 +149,51 @@ function Chat() {
     setSelectionMode(false)
   }
 
-  // ========== VIDEO CALL ==========
+  // ========== LIVEKIT VIDEO CALL ==========
   const startVideoCall = async () => {
-    if (!me || !other || blocked) return
+    if (!me || !other || blocked || connecting) return
 
-    const roomName = `BabbelPrivate-${matchId}`.replace(/[^a-zA-Z0-9-_]/g, '')
-    const roomUrl = `https://meet.jit.si/${roomName}`
+    setConnecting(true)
+    try {
+      const roomName = `babbel-${matchId}`
+      const identity = me.id
 
-    window.open(roomUrl, '_blank', 'noopener,noreferrer')
+      const res = await fetch(TOKEN_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomName, identity })
+      })
 
-    const inviteText = `📹 Video call started! Join me here (free & private): ${roomUrl}`
-    await supabase.from('messages').insert({
-      match_id: matchId,
-      sender_id: me.id,
-      content: inviteText,
-      message_type: 'text',
-      is_read: false
-    })
+      const data = await res.json()
+
+      if (data.token) {
+        setToken(data.token)
+        setShowVideo(true)
+
+        // Send invite message into the chat
+        await supabase.from('messages').insert({
+          match_id: matchId,
+          sender_id: me.id,
+          content: `📹 Video call started! Join me now.`,
+          message_type: 'text',
+          is_read: false
+        })
+      } else {
+        alert('Could not start video call: ' + (data.error || 'Unknown error'))
+      }
+    } catch (err) {
+      alert('Error starting video call: ' + err.message)
+    } finally {
+      setConnecting(false)
+    }
   }
 
   const endVideoCall = () => {
     setShowVideo(false)
-    if (window.jitsiApi) {
-      window.jitsiApi.dispose()
-      window.jitsiApi = null
-    }
+    setToken(null)
   }
 
   useEffect(() => {
-    if (!showVideo || !jitsiContainerRef.current || !other || !me) return
-
-    const loadJitsi = () => {
-      const domain = 'meet.jit.si'
-      const roomName = `BabbelPrivate-${matchId}`.replace(/[^a-zA-Z0-9-_]/g, '')
-      const options = {
-        roomName,
-        parentNode: jitsiContainerRef.current,
-        width: '100%',
-        height: '100%',
-        configOverwrite: {
-          startWithAudioMuted: false,
-          startWithVideoMuted: false,
-          prejoinPageEnabled: false,
-          disableModeratorIndicator: true,
-          enableWelcomePage: false,
-          enableClosePage: false,
-          disableDeepLinking: true,
-        },
-        interfaceConfigOverwrite: {
-          TOOLBAR_BUTTONS: [
-            'microphone', 'camera', 'desktop', 'fullscreen',
-            'hangup', 'settings', 'raisehand', 'videoquality', 'filmstrip'
-          ],
-          SHOW_JITSI_WATERMARK: false,
-          SHOW_WATERMARK_FOR_GUESTS: false,
-          SHOW_BRAND_WATERMARK: false,
-          DEFAULT_BACKGROUND: '#1F2A44',
-          DISABLE_JOIN_LEAVE_NOTIFICATIONS: true,
-        },
-        userInfo: {
-          displayName: other?.display_name ? `Chat with ${other.display_name}` : 'Babbel User',
-        },
-      }
-
-      window.jitsiApi = new window.JitsiMeetExternalAPI(domain, options)
-      window.jitsiApi.addEventListener('readyToClose', endVideoCall)
-    }
-
-    if (window.JitsiMeetExternalAPI) {
-      loadJitsi()
-    } else {
-      const script = document.createElement('script')
-      script.src = 'https://meet.jit.si/external_api.js'
-      script.async = true
-      script.onload = loadJitsi
-      document.body.appendChild(script)
-    }
-
-    return () => {
-      if (window.jitsiApi) {
-        window.jitsiApi.dispose()
-        window.jitsiApi = null
-      }
-    }
-  }, [showVideo, matchId, other, me])
-
-  // ========== MAIN INIT + STATUS ==========
-  useEffect(() => {
-    let heartbeatInterval = null
-    let statusInterval = null
-
     const init = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
@@ -244,20 +201,6 @@ function Chat() {
         return
       }
       setMe(user)
-
-      // Update my own last_seen immediately
-      await supabase.from('profiles').upsert({
-        id: user.id,
-        last_seen: new Date().toISOString()
-      }, { onConflict: 'id' })
-
-      // Heartbeat – keep me online while chat is open
-      heartbeatInterval = setInterval(async () => {
-        await supabase.from('profiles').upsert({
-          id: user.id,
-          last_seen: new Date().toISOString()
-        }, { onConflict: 'id' })
-      }, 35000)
 
       const { data: match } = await supabase
         .from('matches')
@@ -272,7 +215,6 @@ function Chat() {
 
       const otherId = match.profile_a === user.id ? match.profile_b : match.profile_a
 
-      // Block check
       const { data: blockCheck } = await supabase
         .from('blocks')
         .select('*')
@@ -289,10 +231,9 @@ function Chat() {
         )
       }
 
-      // Fetch other profile INCLUDING last_seen and is_seed
       const { data: otherProfile } = await supabase
         .from('profiles')
-        .select('id, display_name, city, date_of_birth, gender, last_seen, is_seed')
+        .select('id, display_name, city, date_of_birth, gender')
         .eq('id', otherId)
         .maybeSingle()
 
@@ -310,19 +251,14 @@ function Chat() {
           .getPublicUrl(photoRows[0].storage_path).data.publicUrl
       }
 
-      const status = getStatusInfo(otherProfile?.last_seen, otherProfile?.is_seed === true)
-      setOtherStatus(status)
-
       setOther({
         id: otherId,
         display_name: otherProfile?.display_name || 'Someone',
         city: otherProfile?.city || '',
         gender: otherProfile?.gender || '',
-        photoUrl,
-        is_seed: otherProfile?.is_seed === true
+        photoUrl
       })
 
-      // Messages last 30 days
       const thirtyDaysAgo = new Date()
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
 
@@ -336,20 +272,7 @@ function Chat() {
       setMessages(data || [])
       setLoading(false)
       await markAsRead(user.id)
-
-      // Refresh the other person's status every 25 seconds
-      statusInterval = setInterval(async () => {
-        const { data: fresh } = await supabase
-          .from('profiles')
-          .select('last_seen, is_seed')
-          .eq('id', otherId)
-          .maybeSingle()
-        if (fresh) {
-          setOtherStatus(getStatusInfo(fresh.last_seen, fresh.is_seed === true))
-        }
-      }, 25000)
     }
-
     init()
 
     const channel = supabase
@@ -380,11 +303,7 @@ function Chat() {
       })
       .subscribe()
 
-    return () => {
-      supabase.removeChannel(channel)
-      if (heartbeatInterval) clearInterval(heartbeatInterval)
-      if (statusInterval) clearInterval(statusInterval)
-    }
+    return () => supabase.removeChannel(channel)
   }, [matchId, navigate])
 
   useEffect(() => {
@@ -436,10 +355,11 @@ function Chat() {
         message_type: type,
         media_path: path,
         file_name: fileName || finalFile.name,
+        mime_type: finalFile.type,
         is_read: false
       })
     } catch (err) {
-      alert('Upload failed: ' + (err.message || 'Unknown error'))
+      alert('Upload failed: ' + err.message)
     }
     setUploading(false)
   }
@@ -447,9 +367,11 @@ function Chat() {
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    const type = file.type.startsWith('image/') ? 'image'
-      : file.type.startsWith('audio/') ? 'audio'
-      : 'file'
+
+    let type = 'file'
+    if (file.type.startsWith('image/')) type = 'image'
+    else if (file.type.startsWith('audio/')) type = 'audio'
+
     uploadAndSendMedia(file, type, file.name)
     e.target.value = ''
   }
@@ -459,13 +381,15 @@ function Chat() {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const recorder = new MediaRecorder(stream)
       const chunks = []
+
       recorder.ondataavailable = (e) => chunks.push(e.data)
       recorder.onstop = () => {
         const blob = new Blob(chunks, { type: 'audio/webm' })
         const file = new File([blob], `voice-${Date.now()}.webm`, { type: 'audio/webm' })
-        uploadAndSendMedia(file, 'audio', file.name)
+        uploadAndSendMedia(file, 'audio', 'Voice note')
         stream.getTracks().forEach(t => t.stop())
       }
+
       recorder.start()
       setMediaRecorder(recorder)
       setRecording(true)
@@ -484,10 +408,19 @@ function Chat() {
 
   const unblockHere = async () => {
     if (!me || !other) return
-    await supabase.from('blocks').delete().eq('blocker_id', me.id).eq('blocked_id', other.id)
+    const { error } = await supabase
+      .from('blocks')
+      .delete()
+      .eq('blocker_id', me.id)
+      .eq('blocked_id', other.id)
+    if (error) {
+      alert('Error unblocking: ' + error.message)
+      return
+    }
     setBlocked(false)
     setIAmBlocker(false)
     setBlockMessage('')
+    alert('Unblocked. You can now message again.')
   }
 
   if (loading) {
@@ -522,10 +455,7 @@ function Chat() {
           )}
           <div className="text-left">
             <span className="font-medium text-base block">{otherName}</span>
-            {/* STATUS LINE – this is what was missing */}
-            <span className={`text-xs ${otherStatus.isOnline ? 'text-green-400' : 'text-gray-400'}`}>
-              {otherStatus.text}
-            </span>
+            {other?.gender && <span className="text-xs text-gray-400 capitalize">{other.gender}</span>}
           </div>
         </Link>
 
@@ -568,11 +498,11 @@ function Chat() {
 
           <button
             onClick={startVideoCall}
-            disabled={blocked}
+            disabled={blocked || connecting || showVideo}
             className="bg-coral hover:bg-coral/90 disabled:opacity-40 text-white text-sm font-medium px-3 py-1.5 rounded-full flex items-center gap-1"
             title="Start private video call"
           >
-            📹 Video
+            {connecting ? 'Connecting…' : '📹 Video'}
           </button>
         </div>
       </header>
@@ -735,18 +665,22 @@ function Chat() {
         </form>
       </div>
 
-      {showVideo && (
-        <div className="fixed inset-0 z-50 bg-black flex flex-col">
-          <div className="flex items-center justify-between p-3 bg-navy border-b border-gray-700">
-            <span className="font-medium">Private video with {otherName}</span>
-            <button
-              onClick={endVideoCall}
-              className="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded-full text-sm font-medium"
-            >
-              End Call
-            </button>
-          </div>
-          <div ref={jitsiContainerRef} className="flex-1 w-full h-full" />
+      {/* ========== LIVEKIT VIDEO CALL UI ========== */}
+      {showVideo && token && (
+        <div className="fixed inset-0 z-50 bg-black">
+          <LiveKitRoom
+            token={token}
+            serverUrl={LIVEKIT_URL}
+            connect={true}
+            video={true}
+            audio={true}
+            onDisconnected={endVideoCall}
+            data-lk-theme="default"
+            style={{ height: '100vh' }}
+          >
+            <VideoConference />
+            <RoomAudioRenderer />
+          </LiveKitRoom>
         </div>
       )}
     </div>
