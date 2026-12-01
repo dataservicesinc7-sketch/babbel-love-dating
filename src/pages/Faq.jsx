@@ -75,6 +75,7 @@ function Faq() {
           <span className="text-coral">Babbel</span> Love Dating
         </Link>
         <div className="flex gap-4 text-sm">
+          <Link to="/" className="hover:text-coral font-medium">Home</Link>
           <Link to="/safety" className="hover:text-coral">Safety</Link>
           <Link to="/dashboard" className="hover:text-coral">Dashboard</Link>
         </div>
