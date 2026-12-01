@@ -1,13 +1,15 @@
+/**
+ * Force seed profiles to always appear Online.
+ * Real users use their last_seen timestamp.
+ */
 export function formatLastSeen(lastSeen, isSeed = false) {
-  // Seed profiles are ALWAYS online
-  if (isSeed) return 'Online now'
+  if (isSeed === true) return 'Online now'
 
   if (!lastSeen) return 'Offline'
 
   const diffMs = Date.now() - new Date(lastSeen).getTime()
   const minutes = Math.floor(diffMs / 60000)
 
-  // Consider online if seen in the last 3 minutes
   if (minutes < 3) return 'Online now'
   if (minutes < 60) return `Last seen ${minutes} min ago`
 
@@ -20,12 +22,8 @@ export function formatLastSeen(lastSeen, isSeed = false) {
   return 'Last seen a while ago'
 }
 
-/**
- * Returns both the text and whether the user is online
- * Seeds are always treated as online
- */
 export function getStatusInfo(lastSeen, isSeed = false) {
-  if (isSeed) {
+  if (isSeed === true) {
     return { text: 'Online now', isOnline: true }
   }
 
@@ -46,11 +44,8 @@ export function getStatusInfo(lastSeen, isSeed = false) {
   }
 }
 
-/**
- * Helper for seed profiles
- */
 export function formatStatusForProfile(profile, adminLastSeen) {
-  if (profile?.is_seed) {
+  if (profile?.is_seed === true) {
     return 'Online now'
   }
   return formatLastSeen(profile?.last_seen)
