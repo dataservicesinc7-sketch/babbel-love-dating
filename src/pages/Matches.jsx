@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getStatusInfo } from '../lib/status'
 
 function ageFromDob(dob) {
   if (!dob) return null
@@ -13,12 +14,28 @@ function Matches() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let heartbeatInterval = null
+
     const load = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
         navigate('/login')
         return
       }
+
+      // Update my own last_seen immediately
+      await supabase.from('profiles').upsert({
+        id: user.id,
+        last_seen: new Date().toISOString()
+      }, { onConflict: 'id' })
+
+      // Keep last_seen fresh while user is on this page
+      heartbeatInterval = setInterval(async () => {
+        await supabase.from('profiles').upsert({
+          id: user.id,
+          last_seen: new Date().toISOString()
+        }, { onConflict: 'id' })
+      }, 40000)
 
       // Bidirectional blocks
       const { data: blockedByMe } = await supabase
@@ -45,12 +62,11 @@ function Matches() {
       for (const m of data || []) {
         const otherId = m.profile_a === user.id ? m.profile_b : m.profile_a
 
-        // Skip blocked matches
         if (blockedIds.has(otherId)) continue
 
         const { data: p } = await supabase
           .from('profiles')
-          .select('display_name, city, date_of_birth, gender')
+          .select('display_name, city, date_of_birth, gender, last_seen, is_seed')
           .eq('id', otherId)
           .maybeSingle()
 
@@ -72,18 +88,27 @@ function Matches() {
           .eq('sender_id', otherId)
           .eq('is_read', false)
 
+        const status = getStatusInfo(p?.last_seen, p?.is_seed)
+
         enriched.push({
           ...m,
           other: p,
           otherId,
           photo,
-          unread: unreadCount || 0
+          unread: unreadCount || 0,
+          statusText: status.text,
+          isOnline: status.isOnline
         })
       }
       setMatches(enriched)
       setLoading(false)
     }
+
     load()
+
+    return () => {
+      if (heartbeatInterval) clearInterval(heartbeatInterval)
+    }
   }, [navigate])
 
   if (loading) {
@@ -119,13 +144,19 @@ function Matches() {
                 to={`/chat/${m.id}`}
                 className="flex items-center gap-4 bg-navy-light p-4 rounded-xl hover:bg-navy transition relative"
               >
-                {m.photo ? (
-                  <img src={m.photo} alt={m.other?.display_name} className="w-16 h-16 rounded-full object-cover" />
-                ) : (
-                  <div className="w-16 h-16 rounded-full bg-navy flex items-center justify-center text-gray-500 text-xl">
-                    ?
-                  </div>
-                )}
+                <div className="relative">
+                  {m.photo ? (
+                    <img src={m.photo} alt={m.other?.display_name} className="w-16 h-16 rounded-full object-cover" />
+                  ) : (
+                    <div className="w-16 h-16 rounded-full bg-navy flex items-center justify-center text-gray-500 text-xl">
+                      ?
+                    </div>
+                  )}
+                  {m.isOnline && (
+                    <span className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-navy-light rounded-full"></span>
+                  )}
+                </div>
+
                 <div className="flex-1 text-left">
                   <p className="font-medium text-lg">
                     {m.other?.display_name || 'Someone'}
@@ -133,6 +164,9 @@ function Matches() {
                   </p>
                   <p className="text-sm text-gray-400 capitalize">
                     {m.other?.gender || '—'} · {m.other?.city || ''}
+                  </p>
+                  <p className={`text-xs mt-1 font-medium ${m.isOnline ? 'text-green-400' : 'text-gray-500'}`}>
+                    {m.statusText}
                   </p>
                 </div>
 
