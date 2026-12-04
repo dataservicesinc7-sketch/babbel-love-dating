@@ -244,6 +244,7 @@ function Discover() {
                   <p className="text-gray-400 text-sm mt-1 capitalize">
                     {p.gender || '—'} · {formatLocation(p.city, p.country)} · {p.relationship_goal || '—'}
                   </p>
+                  {/* FIXED: now correctly forces seed profiles to "Online now" */}
                   <p className={`text-sm mt-1 ${formatLastSeen(p.last_seen, p.is_seed) === 'Online now' ? 'text-green-400' : 'text-gray-500'}`}>
                     {formatLastSeen(p.last_seen, p.is_seed)}
                   </p>
