@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { formatLocation } from '../lib/locations'
 
 const slides = [
   {
@@ -32,11 +33,20 @@ const slides = [
   }
 ]
 
+function ageFromDob(dob) {
+  if (!dob) return null
+  return Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 60 * 60 * 1000))
+}
+
 function Home() {
   const [current, setCurrent] = useState(0)
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(true)
   const [showShareModal, setShowShareModal] = useState(false)
+
+  // NEW: seed profiles for public home page
+  const [seedProfiles, setSeedProfiles] = useState([])
+  const [loadingSeeds, setLoadingSeeds] = useState(true)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -57,6 +67,35 @@ function Home() {
       setUser(session?.user ?? null)
     })
     return () => subscription.unsubscribe()
+  }, [])
+
+  // NEW: Load seed profiles for the public home page (only seeds, limited fields)
+  useEffect(() => {
+    const loadSeeds = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, display_name, date_of_birth, city, country, relationship_goal, bio, gender, avatar_url, is_seed')
+          .eq('is_seed', true)
+          .not('display_name', 'is', null)
+          .order('display_name')
+          .limit(12)
+
+        if (error) {
+          console.log('Seed profiles load note:', error.message)
+          setSeedProfiles([])
+        } else {
+          setSeedProfiles(data || [])
+        }
+      } catch (err) {
+        console.log('Seed profiles error:', err)
+        setSeedProfiles([])
+      } finally {
+        setLoadingSeeds(false)
+      }
+    }
+
+    loadSeeds()
   }, [])
 
   const nextSlide = () => setCurrent((prev) => (prev + 1) % slides.length)
@@ -217,6 +256,110 @@ function Home() {
           ))}
         </div>
       </section>
+
+      {/* ========== NEW SECTION: Public seed profiles (only addition) ========== */}
+      {!loadingSeeds && seedProfiles.length > 0 && (
+        <section className="py-16 md:py-20 px-4 bg-navy">
+          <div className="max-w-6xl mx-auto">
+            <div className="text-center mb-10">
+              <h2 className="text-3xl md:text-4xl font-bold mb-3">
+                People already on <span className="text-coral">Babbel Love</span>
+              </h2>
+              <p className="text-gray-300 text-lg max-w-2xl mx-auto">
+                Real profiles looking for genuine connection. Sign up free to like, match and chat.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {seedProfiles.map((p) => {
+                const age = ageFromDob(p.date_of_birth)
+                const photo = p.avatar_url || null
+                const location = formatLocation(p.city, p.country)
+                const goal = p.relationship_goal ? p.relationship_goal.replace(/-/g, ' ') : null
+
+                return (
+                  <article
+                    key={p.id}
+                    className="bg-navy-light rounded-2xl overflow-hidden shadow-lg border border-navy-light/50 hover:border-coral/40 transition"
+                  >
+                    <div className="relative">
+                      {photo ? (
+                        <img
+                          src={photo}
+                          alt={p.display_name}
+                          className="w-full h-56 object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-full h-56 bg-navy flex items-center justify-center text-gray-500">
+                          No photo
+                        </div>
+                      )}
+                      <div className="absolute top-3 left-3 bg-green-500/90 text-white text-xs font-medium px-2.5 py-1 rounded-full">
+                        Online now
+                      </div>
+                    </div>
+
+                    <div className="p-4">
+                      <h3 className="text-xl font-semibold truncate">
+                        {p.display_name}{age ? `, ${age}` : ''}
+                      </h3>
+                      <p className="text-gray-400 text-sm mt-1 capitalize">
+                        {p.gender || '—'} · {location}
+                      </p>
+                      {goal && (
+                        <p className="text-coral text-sm mt-1 capitalize">{goal}</p>
+                      )}
+                      {p.bio && (
+                        <p className="mt-2 text-gray-300 text-sm line-clamp-2">
+                          {p.bio}
+                        </p>
+                      )}
+
+                      <div className="mt-4">
+                        {user ? (
+                          <Link
+                            to="/discover"
+                            className="block w-full text-center bg-coral hover:bg-coral-dark text-white font-medium py-2.5 rounded-full text-sm transition"
+                          >
+                            Discover more
+                          </Link>
+                        ) : (
+                          <Link
+                            to="/signup"
+                            className="block w-full text-center bg-coral hover:bg-coral-dark text-white font-medium py-2.5 rounded-full text-sm transition"
+                          >
+                            Sign up free to connect
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+
+            <div className="text-center mt-10">
+              {user ? (
+                <Link
+                  to="/discover"
+                  className="inline-block bg-coral hover:bg-coral-dark text-white font-semibold py-3 px-10 rounded-full text-lg transition shadow-lg"
+                >
+                  Go to Discover
+                </Link>
+              ) : (
+                <Link
+                  to="/signup"
+                  className="inline-block bg-coral hover:bg-coral-dark text-white font-semibold py-3 px-10 rounded-full text-lg transition shadow-lg"
+                >
+                  Create free account & meet them
+                </Link>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+      {/* ========== END NEW SECTION ========== */}
 
       {/* HOW IT WORKS */}
       <section id="how-it-works" className="py-16 md:py-24 px-4">
