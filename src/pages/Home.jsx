@@ -70,6 +70,7 @@ function Home() {
   }, [])
 
   // NEW: Load seed profiles for the public home page (only seeds, limited fields)
+  // UPDATED: also load photos from the photos table (same logic as Discover)
   useEffect(() => {
     const loadSeeds = async () => {
       try {
@@ -84,9 +85,38 @@ function Home() {
         if (error) {
           console.log('Seed profiles load note:', error.message)
           setSeedProfiles([])
-        } else {
-          setSeedProfiles(data || [])
+          setLoadingSeeds(false)
+          return
         }
+
+        const seeds = data || []
+        const ids = seeds.map(p => p.id)
+
+        // Load photos from photos table (prefer these over avatar_url)
+        let photoMap = {}
+        if (ids.length > 0) {
+          const { data: allPhotos } = await supabase
+            .from('photos')
+            .select('profile_id, storage_path, sort_order')
+            .in('profile_id', ids)
+            .order('sort_order')
+
+          for (const ph of allPhotos || []) {
+            if (!photoMap[ph.profile_id]) {
+              photoMap[ph.profile_id] = supabase.storage
+                .from('profile-photos')
+                .getPublicUrl(ph.storage_path).data.publicUrl
+            }
+          }
+        }
+
+        // Attach photo: prefer photos table, fall back to avatar_url
+        const withPhotos = seeds.map(p => ({
+          ...p,
+          photo: photoMap[p.id] || p.avatar_url || null
+        }))
+
+        setSeedProfiles(withPhotos)
       } catch (err) {
         console.log('Seed profiles error:', err)
         setSeedProfiles([])
@@ -273,7 +303,8 @@ function Home() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {seedProfiles.map((p) => {
                 const age = ageFromDob(p.date_of_birth)
-                const photo = p.avatar_url || null
+                // UPDATED: use the photo we attached (photos table or avatar_url)
+                const photo = p.photo || null
                 const location = formatLocation(p.city, p.country)
                 const goal = p.relationship_goal ? p.relationship_goal.replace(/-/g, ' ') : null
 
