@@ -263,10 +263,10 @@ function Home() {
           <div className="max-w-6xl mx-auto">
             <div className="text-center mb-10">
               <h2 className="text-3xl md:text-4xl font-bold mb-3">
-                People already on <span className="text-coral">Babbel Love</span>
+                People currently online
               </h2>
               <p className="text-gray-300 text-lg max-w-2xl mx-auto">
-                Real profiles looking for genuine connection. Sign up free to like, match and chat.
+                Members online right now looking for genuine connection. Sign up free to like, match and chat.
               </p>
             </div>
 
