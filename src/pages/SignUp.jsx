@@ -35,7 +35,7 @@ function SignUp() {
       email: email.trim().toLowerCase(),
       password,
       options: {
-        emailRedirectTo: 'https://babbel-love-dating.pages.dev/login'
+        emailRedirectTo: 'https://Global-love-dating.pages.dev/login'
       }
     })
 
@@ -67,7 +67,7 @@ function SignUp() {
       type: 'signup',
       email: email.trim().toLowerCase(),
       options: {
-        emailRedirectTo: 'https://babbel-love-dating.pages.dev/login'
+        emailRedirectTo: 'https://Global-love-dating.pages.dev/login'
       }
     })
     if (error) {
@@ -85,7 +85,7 @@ function SignUp() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link to="/" className="text-2xl font-bold">
-            <span className="text-coral">Babbel</span> Love Dating
+            <span className="text-coral">Global</span> Love Dating
           </Link>
         </div>
 
