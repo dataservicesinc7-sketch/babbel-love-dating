@@ -266,7 +266,7 @@ function Profile() {
 
       // Also send a recovery email so the user has a verification trail
       await supabase.auth.resetPasswordForEmail(user.email, {
-        redirectTo: 'https://babbel-love-dating.pages.dev/login'
+        redirectTo: 'https://Global-love-dating.pages.dev/login'
       })
 
       setPasswordMsg('Password updated successfully. A confirmation email has been sent to your address.')
@@ -290,7 +290,7 @@ function Profile() {
     <div className="min-h-screen bg-navy text-white pb-12">
       <header className="py-6 px-4 flex justify-between items-center max-w-5xl mx-auto w-full">
         <Link to="/dashboard" className="text-2xl font-bold">
-          <span className="text-coral">Babbel</span> Love Dating
+          <span className="text-coral">Global</span> Love Dating
         </Link>
         <div className="flex gap-4 text-sm">
           <Link to="/" className="hover:text-coral">Home</Link>
