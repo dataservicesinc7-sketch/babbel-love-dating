@@ -33,7 +33,7 @@ function Login() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link to="/" className="text-2xl font-bold">
-            <span className="text-coral">Babbel</span> Love Dating
+            <span className="text-coral">Global</span> Love Dating
           </Link>
         </div>
 
