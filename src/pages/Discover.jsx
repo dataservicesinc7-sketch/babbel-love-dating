@@ -195,7 +195,7 @@ function Discover() {
     <div className="min-h-screen bg-navy text-white pb-10">
       <header className="py-6 px-4 flex justify-between items-center max-w-5xl mx-auto w-full">
         <Link to="/dashboard" className="text-2xl font-bold">
-          <span className="text-coral">Babbel</span> Love Dating
+          <span className="text-coral">Global</span> Love Dating
         </Link>
         <div className="flex gap-4 text-sm">
           <Link to="/matches" className="hover:text-coral">Matches</Link>
