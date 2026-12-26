@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 
 const faqs = [
   {
-    q: 'Is Babbel Love Dating free?',
+    q: 'Is Global Love Dating free?',
     a: 'Yes. Creating a profile, discovering people, matching and chatting is completely free while we grow. Safety tools (report & block) are also free and never locked behind payment.'
   },
   {
@@ -32,7 +32,7 @@ const faqs = [
   },
   {
     q: 'Can seniors and people over 50 join?',
-    a: 'Absolutely. We built Babbel Love Dating for every age – from young adults to seniors. Everyone is welcome.'
+    a: 'Absolutely. We built Global Love Dating for every age – from young adults to seniors. Everyone is welcome.'
   },
   {
     q: 'Do you sell my data?',
@@ -72,7 +72,7 @@ function Faq() {
     <div className="min-h-screen bg-navy text-white pb-16">
       <header className="py-6 px-4 flex justify-between items-center max-w-5xl mx-auto w-full">
         <Link to="/" className="text-2xl font-bold">
-          <span className="text-coral">Babbel</span> Love Dating
+          <span className="text-coral">Global</span> Love Dating
         </Link>
         <div className="flex gap-4 text-sm">
           <Link to="/" className="hover:text-coral font-medium">Home</Link>
