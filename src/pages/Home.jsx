@@ -131,13 +131,13 @@ function Home() {
   const nextSlide = () => setCurrent((prev) => (prev + 1) % slides.length)
   const prevSlide = () => setCurrent((prev) => (prev - 1 + slides.length) % slides.length)
 
-  const shareUrl = 'https://babbel-love-dating.pages.dev'
-  const shareText = 'Join me on Babbel Love Dating – a safe dating community for every age, culture and love story!'
+  const shareUrl = 'https://Global-love-dating.pages.dev'
+  const shareText = 'Join me on Global Love Dating – a safe dating community for every age, culture and love story!'
 
   const handleNativeShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: 'Babbel Love Dating',
+        title: 'Global Love Dating',
         text: shareText,
         url: shareUrl
       }).catch(() => {})
@@ -204,7 +204,7 @@ function Home() {
       <header className="sticky top-0 z-50 bg-navy/95 backdrop-blur border-b border-navy-light">
         <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
           <Link to="/" className="text-2xl md:text-3xl font-bold">
-            <span className="text-coral">Babbel</span> Love Dating
+            <span className="text-coral">Global</span> Love Dating
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
@@ -395,7 +395,7 @@ function Home() {
       {/* HOW IT WORKS */}
       <section id="how-it-works" className="py-16 md:py-24 px-4">
         <div className="max-w-5xl mx-auto text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">How <span className="text-coral">Babbel Love Dating</span> works</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">How <span className="text-coral">Global Love Dating</span> works</h2>
           <p className="text-gray-300 text-lg mb-12 max-w-2xl mx-auto">Simple, honest and respectful – designed so anyone can feel at home.</p>
 
           <div className="grid md:grid-cols-3 gap-8">
@@ -421,7 +421,7 @@ function Home() {
       {/* WHY US */}
       <section id="why-us" className="py-16 md:py-24 px-4 bg-navy-light">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-3xl md:text-4xl font-bold text-center mb-4">Why Babbel Love Dating is different</h2>
+          <h2 className="text-3xl md:text-4xl font-bold text-center mb-4">Why Global Love Dating is different</h2>
           <p className="text-center text-gray-300 text-lg mb-12 max-w-2xl mx-auto">Built for real people who want genuine connection.</p>
 
           <div className="grid md:grid-cols-2 gap-6">
@@ -461,7 +461,7 @@ function Home() {
 
         {/* SHARE SECTION – kept for compatibility */}
         <div className="mt-10 flex flex-col items-center gap-4">
-          <p className="text-sm text-gray-400">Help grow the community – share Babbel Love Dating</p>
+          <p className="text-sm text-gray-400">Help grow the community – share Global Love Dating</p>
           <div className="flex flex-wrap justify-center gap-3">
             <button
               onClick={handleNativeShare}
@@ -504,7 +504,7 @@ function Home() {
       {/* FOOTER */}
       <footer className="border-t border-navy-light py-8 px-4">
         <div className="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-400">
-          <div>© 2026 Babbel Love Dating. Built free. Built safe. Built for everyone.</div>
+          <div>© 2026 Global Love Dating. Built free. Built safe. Built for everyone.</div>
           <div className="flex gap-6">
             <Link to="/safety" className="hover:text-coral">Safety Center</Link>
             <Link to="/faq" className="hover:text-coral">FAQ</Link>
@@ -524,7 +524,7 @@ function Home() {
       <button
         onClick={openShareModal}
         className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-2xl shadow-lg flex items-center justify-center transition-transform hover:scale-110"
-        title="Share Babbel Love Dating"
+        title="Share Global Love Dating"
         aria-label="Share"
       >
         🔗
@@ -541,7 +541,7 @@ function Home() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-semibold">🔗 Share Babbel Love</h3>
+              <h3 className="text-xl font-semibold">🔗 Share Global Love</h3>
               <button onClick={closeShareModal} className="text-gray-400 hover:text-white text-xl">✕</button>
             </div>
 
@@ -561,7 +561,7 @@ function Home() {
               <p className="text-xs text-gray-400 mb-2">Scan this QR code to open the site</p>
               <img
                 src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(shareUrl)}`}
-                alt="QR Code for Babbel Love Dating"
+                alt="QR Code for Global Love Dating"
                 width="180"
                 height="180"
                 className="mx-auto border border-gray-600 rounded-lg p-2 bg-white"
