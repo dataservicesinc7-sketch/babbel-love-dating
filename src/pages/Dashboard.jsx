@@ -105,7 +105,7 @@ function Dashboard() {
     <div className="min-h-screen bg-navy text-white flex flex-col">
       <header className="py-6 px-4 flex justify-between items-center max-w-5xl mx-auto w-full">
         <Link to="/" className="text-2xl md:text-3xl font-bold">
-          <span className="text-coral">Babbel</span> Love Dating
+          <span className="text-coral">Global</span> Love Dating
         </Link>
         <button
           onClick={handleLogout}
