@@ -5,7 +5,7 @@ function Safety() {
     <div className="min-h-screen bg-navy text-white pb-12">
       <header className="py-6 px-4 flex justify-between items-center max-w-5xl mx-auto w-full">
         <Link to="/" className="text-2xl font-bold">
-          <span className="text-coral">Babbel</span> Love Dating
+          <span className="text-coral">Global</span> Love Dating
         </Link>
         <div className="flex gap-4 text-sm">
           <Link to="/" className="hover:text-coral font-medium">Home</Link>
@@ -21,7 +21,7 @@ function Safety() {
           <h2 className="text-xl font-medium mb-3 text-coral">Dating Safety Tips</h2>
           <ul className="list-disc list-inside space-y-2 text-gray-200">
             <li>Never send money, gift cards, or crypto to someone you meet online.</li>
-            <li>Keep conversations on Babbel until you feel comfortable.</li>
+            <li>Keep conversations on Global until you feel comfortable.</li>
             <li>Meet in public places for the first few dates.</li>
             <li>Tell a friend or family member where you are going.</li>
             <li>Trust your instincts – if something feels wrong, leave.</li>
