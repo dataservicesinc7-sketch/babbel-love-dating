@@ -384,7 +384,7 @@ function Admin() {
     <div className="min-h-screen bg-navy text-white pb-16">
       <header className="py-6 px-4 flex justify-between items-center max-w-6xl mx-auto w-full">
         <Link to="/dashboard" className="text-2xl font-bold">
-          <span className="text-coral">Babbel</span> Admin
+          <span className="text-coral">Global</span> Admin
         </Link>
         <Link to="/dashboard" className="text-sm hover:text-coral">← Back to Dashboard</Link>
       </header>
